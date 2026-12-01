@@ -49,9 +49,14 @@ $format = static fn($value) => rtrim(rtrim(number_format((float) $value, 2, ',',
         $plotX = 48;
         $plotY = 16;
         $plotHeight = 194;
-        $slotWidth = $chartType === 'bar' ? max(52, min(84, (680 - $plotX) / max(1, $count))) : max(68, (680 - $plotX) / max(1, $count - 1));
-        $plotWidth = max(500 - $plotX, $slotWidth * ($chartType === 'bar' ? $count : max(1, $count - 1)));
-        $svgWidth = $plotX + $plotWidth + 18;
+        $isDense = $count > 9;
+        $slotWidth = $chartType === 'bar'
+            ? ($isDense ? 56 : 520 / max(1, $count))
+            : ($isDense ? 56 : 520 / max(1, $count - 1));
+        $plotWidth = $isDense
+            ? $slotWidth * ($chartType === 'bar' ? $count : max(1, $count - 1))
+            : 520;
+        $svgWidth = $plotX + $plotWidth + 32;
         $baseline = $plotY + $plotHeight;
         $tickMax = max(1, (int) ceil($maxValue));
         $tickStep = max(1, (int) ceil($tickMax / 4));
@@ -63,13 +68,15 @@ $format = static fn($value) => rtrim(rtrim(number_format((float) $value, 2, ',',
         }
         ?>
         <div class="chart-plot-scroll">
-            <svg class="data-chart" style="width: max(100%, <?= number_format($svgWidth, 1, '.', '') ?>px)" viewBox="0 0 <?= number_format($svgWidth, 1, '.', '') ?> 292" role="img" aria-label="<?= $escape($chartTitle) ?>">
+            <svg class="data-chart<?= $isDense ? ' is-dense' : '' ?>"<?= $isDense ? ' style="min-width: ' . number_format($svgWidth, 1, '.', '') . 'px"' : '' ?> viewBox="0 0 <?= number_format($svgWidth, 1, '.', '') ?> 292" role="img" aria-label="<?= $escape($chartTitle) ?>">
                 <?php for ($tick = 0; $tick <= $tickMax; $tick += $tickStep): $y = $baseline - ($tick / $tickMax) * $plotHeight; ?>
                     <line x1="<?= $plotX ?>" y1="<?= number_format($y, 1, '.', '') ?>" x2="<?= number_format($plotX + $plotWidth, 1, '.', '') ?>" y2="<?= number_format($y, 1, '.', '') ?>" class="chart-grid-line" />
                     <text x="<?= $plotX - 9 ?>" y="<?= number_format($y + 4, 1, '.', '') ?>" text-anchor="end" class="chart-axis-label"><?= $escape($format($tick)) ?></text>
                 <?php endfor; ?>
                 <line x1="<?= $plotX ?>" y1="<?= $baseline ?>" x2="<?= number_format($plotX + $plotWidth, 1, '.', '') ?>" y2="<?= $baseline ?>" class="chart-axis-line" />
                 <?php if ($chartType === 'line'): ?>
+                    <defs><linearGradient id="chart-area-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#299ac2" stop-opacity=".22" /><stop offset="100%" stop-color="#299ac2" stop-opacity="0" /></linearGradient></defs>
+                    <polygon points="<?= number_format($points[0][0], 1, '.', '') ?>,<?= $baseline ?> <?= implode(' ', array_map(static fn($point) => number_format($point[0], 1, '.', '') . ',' . number_format($point[1], 1, '.', ''), $points)) ?> <?= number_format($points[count($points) - 1][0], 1, '.', '') ?>,<?= $baseline ?>" fill="url(#chart-area-fill)" />
                     <polyline points="<?= implode(' ', array_map(static fn($point) => number_format($point[0], 1, '.', '') . ',' . number_format($point[1], 1, '.', ''), $points)) ?>" class="chart-line-path" />
                     <?php foreach ($items as $index => $item): [$x, $y] = $points[$index]; ?>
                         <circle cx="<?= number_format($x, 1, '.', '') ?>" cy="<?= number_format($y, 1, '.', '') ?>" r="5" class="chart-line-point"><title><?= $escape($item['label']) ?> : <?= $escape($format($item['value'])) ?></title></circle>
