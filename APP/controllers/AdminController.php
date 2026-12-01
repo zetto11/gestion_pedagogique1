@@ -5,12 +5,13 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Models\AdminDashboard;
 use App\Models\AdminAccount;
+use App\Models\Announcement;
 use PDOException;
 
 final class AdminController extends Controller
 {
     private const NAV = [
-        'overview'       => 'Vue d’ensemble',
+        'overview'       => 'Tableau de bord',
         'teachers'       => 'Enseignants',
         'students'       => 'Étudiants',
         'departments'    => 'Départements',
@@ -20,8 +21,7 @@ final class AdminController extends Controller
         'registrations'  => 'Inscriptions',
         'evaluations'    => 'Évaluations',
         'grades'         => 'Notes',
-        'announcements'  => 'Annonces',
-        'notifications'  => 'Notifications'
+        'announcements'  => 'Annonces'
     ];
 
     public function index(): void
@@ -45,13 +45,83 @@ final class AdminController extends Controller
             $page = 'overview';
         }
 
-        $message = '';
+        $message = $_SESSION['flash_message'] ?? '';
+        unset($_SESSION['flash_message']);
         $error = '';
 
         $editStudent = null;
         $editTeacher = null;
 
         $account = new AdminAccount();
+        $announcementModel = new Announcement();
+        $announcementCsrfToken = $_SESSION['announcement_csrf'] ??= bin2hex(random_bytes(32));
+
+        if ($page === 'announcements' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+            try {
+                if (!isset($_POST['csrf_token']) || !hash_equals($announcementCsrfToken, $_POST['csrf_token'])) {
+                    throw new \RuntimeException('Session expirée. Rechargez la page avant de réessayer.');
+                }
+                if (isset($_POST['delete_announcement'])) {
+                    $deleteId = (int) ($_POST['id_annonce'] ?? 0);
+                    if ($deleteId < 1 || !$announcementModel->find($deleteId)) {
+                        throw new \RuntimeException('Annonce introuvable.');
+                    }
+                    $announcementModel->delete($deleteId);
+                    $_SESSION['flash_message'] = 'Annonce supprimée.';
+                    header('Location: index.php?route=admin&page=announcements');
+                    exit;
+                }
+
+                $titleInput = trim($_POST['titre'] ?? '');
+                $contentInput = trim($_POST['contenu'] ?? '');
+                $recipient = $_POST['destinataires'] ?? '';
+                $status = $_POST['statut'] ?? 'PUBLIEE';
+                $expiration = trim($_POST['date_expiration'] ?? '');
+
+                if ($titleInput === '' || mb_strlen($titleInput) > 150 || $contentInput === '') {
+                    throw new \RuntimeException('Le titre (150 caractères maximum) et le contenu sont obligatoires.');
+                }
+                if (!$announcementModel->validRecipient($recipient)) {
+                    throw new \RuntimeException('Choisissez des destinataires valides.');
+                }
+                if (!in_array($status, ['BROUILLON', 'PUBLIEE'], true)) {
+                    throw new \RuntimeException('Choisissez un statut valide.');
+                }
+                if ($expiration !== '') {
+                    $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $expiration);
+                    if (!$date || $date->format('Y-m-d') !== $expiration) {
+                        throw new \RuntimeException('La date d’expiration est invalide.');
+                    }
+                }
+                $announcementData = [
+                    'titre' => $titleInput,
+                    'contenu' => $contentInput,
+                    'destinataires' => $recipient,
+                    'date_expiration' => $expiration,
+                    'statut' => $status,
+                ];
+
+                if (isset($_POST['update_announcement'])) {
+                    $updateId = (int) ($_POST['id_annonce'] ?? 0);
+                    if ($updateId < 1 || !$announcementModel->find($updateId)) {
+                        throw new \RuntimeException('Annonce introuvable.');
+                    }
+                    $announcementModel->update($updateId, $announcementData);
+                    $_SESSION['flash_message'] = 'Annonce modifiée.';
+                } else {
+                    $announcementModel->create($announcementData);
+                    $_SESSION['flash_message'] = $status === 'PUBLIEE' ? 'Annonce publiée.' : 'Brouillon enregistré.';
+                }
+                header('Location: index.php?route=admin&page=announcements');
+                exit;
+            } catch (PDOException $exception) {
+                $error = str_contains($exception->getMessage(), 'Annonce') || str_contains($exception->getMessage(), 'annonce')
+                    ? 'La table Annonce n’est pas installée. Exécutez SQL/migrations/001_create_annonce.sql dans phpMyAdmin.'
+                    : 'Erreur lors de l’enregistrement de l’annonce.';
+            } catch (\Throwable $exception) {
+                $error = $exception->getMessage();
+            }
+        }
 
         // Ajouter un étudiant
         if (
@@ -196,6 +266,7 @@ if ($page === 'profile') {
             default => self::NAV[$page] ?? 'Administration'
         };
 
+        $overview = $page === 'overview' ? $model->overview() : ['kpis' => [], 'charts' => []];
         $data = [
             'page'        => $page,
             'title'       => $title,
@@ -203,7 +274,8 @@ if ($page === 'profile') {
             'roleLabel'   => 'Administrateur',
             'roleTitle'   => 'Espace administration',
             'userName'    => $_SESSION['user_name'] ?? '',
-            'stats'       => $page === 'overview' ? $model->overview() : [],
+            'stats'       => $overview['kpis'],
+            'charts'      => $overview['charts'],
             'records'     => [],
             'columns'     => [],
             'message'     => $message,
@@ -213,11 +285,33 @@ if ($page === 'profile') {
             'editTeacher' => $editTeacher
         ];
 
+        if ($page === 'announcements') {
+            $search = trim($_GET['q'] ?? '');
+            $recipientFilter = $_GET['recipient'] ?? '';
+            try {
+                $data['announcements'] = $announcementModel->all($search, $recipientFilter);
+            } catch (PDOException $exception) {
+                $data['announcements'] = [];
+                $data['error'] = 'La table Annonce n’est pas installée. Exécutez SQL/migrations/001_create_annonce.sql dans phpMyAdmin.';
+            }
+            $editId = (int) ($_GET['edit'] ?? 0);
+            try {
+                $data['announcementEdit'] = $editId > 0 ? $announcementModel->find($editId) : null;
+            } catch (PDOException $exception) {
+                $data['announcementEdit'] = null;
+            }
+            $data['announcementSearch'] = $search;
+            $data['announcementRecipient'] = $recipientFilter;
+            $data['announcementCsrfToken'] = $announcementCsrfToken;
+            if ($editId > 0 && !$data['announcementEdit']) {
+                $data['error'] = 'Annonce introuvable.';
+            }
+        }
+
         if (
             $page !== 'overview'
             && !in_array($page, [
                 'announcements',
-                'notifications',
                 'edit_student',
                 'edit_teacher'
             ], true)

@@ -192,13 +192,9 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
 
 
-<?php elseif ($page === 'notifications'): ?>
+<?php elseif ($page === 'announcements'): ?>
 
-    <?php
-    $emptyTitle = 'Vous êtes à jour';
-    $emptyMessage = 'Aucune notification disponible pour le moment.';
-    require dirname(__DIR__) . '/shared/empty-state.php';
-    ?>
+    <?php require dirname(__DIR__) . '/shared/announcement-feed.php'; ?>
 
 
 <?php else: ?>

@@ -3,10 +3,12 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\Grade;
+use App\Models\Announcement;
 use App\Models\Professor;
 use App\Models\User;
 use RuntimeException;
 use Throwable;
+use PDOException;
 
 final class ProfessorController extends Controller
 {
@@ -16,7 +18,7 @@ final class ProfessorController extends Controller
         'students' => 'Mes étudiants',
         'evaluations' => 'Évaluations',
         'grades' => 'Notes',
-        'notifications' => 'Notifications'
+        'announcements' => 'Annonces'
     ];
 
     public function index(): void
@@ -26,6 +28,7 @@ final class ProfessorController extends Controller
         $model = new Professor();
         $gradeModel = new Grade();
         $userModel = new User();
+        $announcementModel = new Announcement();
 
         $userId = (int) $_SESSION['user_id'];
 
@@ -202,6 +205,15 @@ final class ProfessorController extends Controller
         $titles = self::NAV;
         $titles['profile'] = 'Mon profil';
 
+        $announcements = [];
+        if ($page === 'announcements') {
+            try {
+                $announcements = $announcementModel->forRecipient('ENSEIGNANT');
+            } catch (PDOException $exception) {
+                $error = 'La table Annonce n’est pas installée. Demandez à l’administrateur d’exécuter la migration SQL.';
+            }
+        }
+
         $this->render('professor/page', [
             'page' => $page,
             'title' => $titles[$page],
@@ -228,7 +240,8 @@ final class ProfessorController extends Controller
                 ? $gradeModel->registrationOptions(
                     (int) $profile['id_enseignant']
                 )
-                : []
+                : [],
+            'announcements' => $announcements
         ], ['role' => 'ENSEIGNANT']);
     }
 }

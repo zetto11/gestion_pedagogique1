@@ -116,13 +116,105 @@ document.querySelectorAll('.auto-message').forEach(message => {
 
 
 <?php elseif ($page === 'overview'): ?>
+    <section class="dashboard-welcome">
+        <div><span class="dashboard-eyebrow">SYNTHÈSE ACADÉMIQUE</span>
+            <h2>Bonjour, <?= $e($userName) ?></h2>
+            <p>Les indicateurs et graphiques sont calculés à partir des données enregistrées.</p>
+        </div><span class="dashboard-welcome-mark" aria-hidden="true">✦</span>
+    </section>
 
-    <?php foreach ($stats as $stat): ?>
-        <div>
-            <h3><?= $e($stat[0]) ?></h3>
-            <p><?= $e($stat[1]) ?></p>
+    <section class="dashboard-kpi-grid" aria-label="Indicateurs principaux">
+        <?php foreach ($stats as $stat): ?>
+            <article class="dashboard-kpi-card">
+                <span class="dashboard-kpi-icon" aria-hidden="true"><?= $e($stat['icon']) ?></span>
+                <span class="dashboard-kpi-label"><?= $e($stat['label']) ?></span>
+                <strong><?= $stat['value'] === null ? '—' : $e(is_float($stat['value']) ? number_format($stat['value'], 2, ',', ' ') : number_format((int) $stat['value'], 0, ',', ' ')) ?></strong>
+                <?php if ($stat['label'] === 'Moyenne générale / 20'): ?><small>Notes validées, normalisées sur 20</small><?php endif; ?>
+            </article>
+        <?php endforeach; ?>
+    </section>
+
+    <section class="dashboard-charts" aria-label="Statistiques académiques">
+        <?php
+        $chartTitle = 'Étudiants par filière';
+        $chartSubtitle = 'Inscriptions validées · étudiants distincts';
+        $chartItems = $charts['studentsByFiliere'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+
+        $chartTitle = 'Inscriptions par année universitaire';
+        $chartSubtitle = 'Toutes les inscriptions enregistrées';
+        $chartItems = $charts['registrationsByYear'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+
+        $chartTitle = 'Distribution des notes';
+        $chartSubtitle = 'Notes validées, converties sur 20';
+        $chartItems = $charts['gradeDistribution'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+
+        $chartTitle = 'Moyenne par module';
+        $chartSubtitle = 'Moyennes des notes validées, sur 20';
+        $chartItems = $charts['averageByModule'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+
+        $chartTitle = 'Évaluations par type';
+        $chartSubtitle = 'Nombre d’évaluations enregistrées';
+        $chartItems = $charts['evaluationsByType'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+        ?>
+    </section>
+
+<?php elseif ($page === 'announcements'): ?>
+    <?php $announcementEdit = $announcementEdit ?? null; ?>
+    <section class="announcement-admin-intro">
+        <div><span class="dashboard-eyebrow">COMMUNICATION</span><h2><?= $announcementEdit ? 'Modifier l’annonce' : 'Publier une annonce' ?></h2>
+            <p>Les annonces publiées ne sont visibles que par les rôles sélectionnés.</p></div>
+    </section>
+    <form class="announcement-form" method="POST" action="index.php?route=admin&amp;page=announcements<?= $announcementEdit ? '&amp;edit=' . (int) $announcementEdit['id_annonce'] : '' ?>">
+        <input type="hidden" name="csrf_token" value="<?= $e($announcementCsrfToken) ?>">
+        <?php if ($announcementEdit): ?><input type="hidden" name="id_annonce" value="<?= (int) $announcementEdit['id_annonce'] ?>"><input type="hidden" name="update_announcement" value="1"><?php else: ?><input type="hidden" name="create_announcement" value="1"><?php endif; ?>
+        <label for="announcement-title">Titre</label>
+        <input id="announcement-title" name="titre" type="text" maxlength="150" required value="<?= $e($announcementEdit['titre'] ?? '') ?>">
+        <label for="announcement-content">Contenu</label>
+        <textarea id="announcement-content" name="contenu" rows="5" required><?= $e($announcementEdit['contenu'] ?? '') ?></textarea>
+        <div class="announcement-form-row">
+            <div><label for="announcement-recipients">Destinataires</label>
+                <select id="announcement-recipients" name="destinataires" required>
+                    <?php foreach (['ETUDIANT'=>'Étudiants uniquement','ENSEIGNANT'=>'Enseignants uniquement','TOUS'=>'Étudiants et enseignants'] as $value=>$label): ?>
+                        <option value="<?= $e($value) ?>" <?= ($announcementEdit['destinataires'] ?? 'TOUS') === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div><label for="announcement-expiration">Date d’expiration <span>(facultative)</span></label>
+                <input id="announcement-expiration" name="date_expiration" type="date" value="<?= $e($announcementEdit['date_expiration'] ?? '') ?>">
+            </div>
+            <div><label for="announcement-status">Statut</label>
+                <select id="announcement-status" name="statut"><option value="PUBLIEE" <?= ($announcementEdit['statut'] ?? 'PUBLIEE') === 'PUBLIEE' ? 'selected' : '' ?>>Publiée</option><option value="BROUILLON" <?= ($announcementEdit['statut'] ?? '') === 'BROUILLON' ? 'selected' : '' ?>>Brouillon</option></select>
+            </div>
         </div>
-    <?php endforeach; ?>
+        <div class="announcement-form-actions"><button type="submit" class="dashboard-primary-button"><?= $announcementEdit ? 'Enregistrer les modifications' : 'Publier l’annonce' ?></button><?php if ($announcementEdit): ?><a href="index.php?route=admin&amp;page=announcements">Annuler</a><?php endif; ?></div>
+    </form>
+
+    <section class="announcement-list-section">
+        <div class="announcement-list-heading"><div><h2>Annonces existantes</h2><p><?= count($announcements) ?> résultat(s)</p></div>
+            <form class="announcement-filters" method="GET" action="index.php"><input type="hidden" name="route" value="admin"><input type="hidden" name="page" value="announcements">
+                <input type="search" name="q" placeholder="Rechercher une annonce" value="<?= $e($announcementSearch) ?>" aria-label="Rechercher une annonce">
+                <select name="recipient" aria-label="Filtrer par destinataire"><option value="">Tous les destinataires</option><?php foreach (['ETUDIANT'=>'Étudiants','ENSEIGNANT'=>'Enseignants','TOUS'=>'Tous'] as $value=>$label): ?><option value="<?= $e($value) ?>" <?= $announcementRecipient === $value ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?></select>
+                <button type="submit">Filtrer</button>
+            </form>
+        </div>
+        <?php if (!$announcements): ?><p class="announcement-empty">Aucune annonce ne correspond à cette recherche.</p><?php else: ?>
+            <div class="announcement-admin-list">
+                <?php foreach ($announcements as $announcement): ?>
+                    <article class="announcement-admin-card">
+                        <div class="announcement-admin-card-main"><div class="announcement-card-meta"><span class="announcement-audience"><?= $e($announcement['destinataires'] === 'ETUDIANT' ? 'Étudiants' : ($announcement['destinataires'] === 'ENSEIGNANT' ? 'Enseignants' : 'Étudiants + enseignants')) ?></span><span class="announcement-status <?= $announcement['statut'] === 'PUBLIEE' ? 'is-published' : 'is-draft' ?>"><?= $e($announcement['statut'] === 'PUBLIEE' ? 'Publiée' : 'Brouillon') ?></span></div>
+                            <h3><?= $e($announcement['titre']) ?></h3><p><?= nl2br($e($announcement['contenu'])) ?></p>
+                            <small><?= $announcement['date_publication'] ? 'Publication : ' . $e(date('d/m/Y à H:i', strtotime($announcement['date_publication']))) : 'Pas encore publiée' ?><?= $announcement['date_expiration'] ? ' · Expire le ' . $e(date('d/m/Y', strtotime($announcement['date_expiration']))) : '' ?></small>
+                        </div><div class="announcement-actions"><a href="index.php?route=admin&amp;page=announcements&amp;edit=<?= (int) $announcement['id_annonce'] ?>">Modifier</a><form method="POST" action="index.php?route=admin&amp;page=announcements" onsubmit="return confirm('Supprimer cette annonce ?');"><input type="hidden" name="csrf_token" value="<?= $e($announcementCsrfToken) ?>"><input type="hidden" name="id_annonce" value="<?= (int) $announcement['id_annonce'] ?>"><button type="submit" name="delete_announcement" value="1">Supprimer</button></form></div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
 
 
 <?php elseif ($page === 'students'): ?>

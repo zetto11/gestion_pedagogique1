@@ -5,6 +5,8 @@ namespace App\Controllers;
 use App\Core\Controller;
 use App\Models\Student;
 use App\Models\User;
+use App\Models\Announcement;
+use PDOException;
 
 final class StudentController extends Controller
 {
@@ -14,7 +16,7 @@ final class StudentController extends Controller
         'modules' => 'Mes modules',
         'evaluations' => 'Mes évaluations',
         'grades' => 'Mes notes',
-        'notifications' => 'Notifications'
+        'announcements' => 'Annonces'
     ];
 
     public function index(): void
@@ -23,6 +25,7 @@ final class StudentController extends Controller
 
         $model = new Student();
         $userModel = new User();
+        $announcementModel = new Announcement();
 
         $userId = (int) $_SESSION['user_id'];
 
@@ -102,6 +105,15 @@ final class StudentController extends Controller
 
         $overviewColumns = array_keys($overviewModules[0] ?? []);
 
+        $announcements = [];
+        if ($page === 'announcements') {
+            try {
+                $announcements = $announcementModel->forRecipient('ETUDIANT');
+            } catch (PDOException $exception) {
+                $error = 'La table Annonce n’est pas installée. Demandez à l’administrateur d’exécuter la migration SQL.';
+            }
+        }
+
         $this->render('student/page', [
             'page' => $page,
             'title' => self::NAV[$page],
@@ -118,7 +130,8 @@ final class StudentController extends Controller
             'overviewModules' => $overviewModules,
             'overviewColumns' => $overviewColumns,
             'message' => $message,
-            'error' => $error
+            'error' => $error,
+            'announcements' => $announcements
         ], ['role' => 'ETUDIANT']);
     }
 }
