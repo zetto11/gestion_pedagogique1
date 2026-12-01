@@ -1568,3 +1568,34 @@ textarea {
     .content > form.professor-filter-bar { grid-template-columns: minmax(0, 1fr); padding: 14px; }
     .content > form.professor-filter-bar > button { justify-self: stretch; width: 100%; }
 }
+
+/* Professor module catalogue */
+.content > form.professor-module-filters { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)) auto auto; align-items: end; gap: 12px; width: 100%; max-width: none; margin: 0; padding: 16px; border: 1px solid #dce7ef; border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgba(31, 72, 106, .055); }
+.content > form.professor-module-filters label { display: grid; gap: 7px; min-width: 0; margin: 0; color: #637186; font-size: 11px; font-weight: 700; }
+.content > form.professor-module-filters select { width: 100%; min-width: 0; height: 42px; margin: 0; padding: 0 12px; border: 1px solid #dce7ef; border-radius: 9px; background: #fbfdff; color: #243449; font: inherit; font-size: 12px; }
+.content > form.professor-module-filters > button { width: auto; height: 42px; margin: 0; padding: 0 18px; border: 0; border-radius: 9px; background: #1764bd; color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.professor-filter-reset { align-self: center; color: #64748b; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.content > .professor-module-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); align-content: start; align-items: stretch; gap: 16px; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.content > .professor-module-grid::before { display: none; }
+.content .professor-module-card { display: flex; flex-direction: column; gap: 0; min-width: 0; min-height: 235px; margin: 0; padding: 19px; overflow: hidden; border: 1px solid #dfe8f0; border-radius: 16px; background: #fff; box-shadow: 0 5px 18px rgba(31, 72, 106, .055); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.content .professor-module-card:hover { transform: translateY(-2px); border-color: #c6d9eb; box-shadow: 0 10px 24px rgba(31, 72, 106, .1); }
+.professor-module-card-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.professor-module-icon { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: #eaf3fc; color: #1764bd; font-size: 16px; }
+.content .professor-module-card .module-code { overflow: hidden; color: #1764bd; font-size: 11px; font-weight: 800; text-overflow: ellipsis; }
+.content .professor-module-card .status-pill { margin-left: auto; padding: 5px 9px; border-radius: 999px; background: #eaf6ef; color: #26754b; font-size: 9px; font-weight: 800; white-space: nowrap; }
+.professor-module-card-body { flex: 1; min-width: 0; padding: 20px 0 17px; }
+.content .professor-module-card .professor-module-track { margin: 0 0 7px; overflow: hidden; color: #7a8797; font-size: 10px; font-weight: 700; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.content .professor-module-card h3 { display: -webkit-box; margin: 0; overflow: hidden; color: #1f2d3d; font-size: clamp(17px, 1.5vw, 20px); font-weight: 750; line-height: 1.32; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.content .professor-module-card .professor-module-period { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 0; color: #64748b; font-size: 11px; line-height: 1.5; }
+.professor-module-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 13px; border-top: 1px solid #edf1f5; color: #718096; font-size: 10px; }
+.professor-module-card-footer strong { color: #344256; }
+.content .professor-module-card-footer a { color: #1764bd; font-size: 11px; font-weight: 750; text-decoration: none; }
+.content .professor-module-card-footer a:hover { text-decoration: underline; }
+@media (max-width: 900px) { .content > form.professor-module-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+    .content > form.professor-module-filters { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 13px; }
+    .content > form.professor-module-filters > button { width: 100%; }
+    .professor-filter-reset { justify-self: center; }
+    .content > .professor-module-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .content .professor-module-card { min-height: 215px; padding: 16px; }
+}
