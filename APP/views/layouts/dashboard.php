@@ -37,6 +37,9 @@ $route = strtolower(
             class="<?= $currentPage === $key ? 'active' : '' ?>"
         >
             <?= htmlspecialchars($label) ?>
+            <?php if (!empty($navBadges[$key])): ?>
+                <span class="nav-badge"><?= (int) $navBadges[$key] ?></span>
+            <?php endif; ?>
         </a>
 
     <?php endforeach; ?>

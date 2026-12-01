@@ -45,46 +45,72 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <?php elseif ($page === 'overview'): ?>
-
-    <div class="welcome">
-        <div>
-            <span class="eyebrow">VOTRE ESPACE</span>
-            <h2>Bonjour, <?= $e($profile['prenom']) ?></h2>
-            <p>Consultez vos modules, suivez vos étudiants et gérez leurs notes.</p>
-        </div>
-
-        <div class="welcome-icon">✦</div>
-    </div>
-
-    <div class="stats-grid">
-
-        <article class="stat-card">
-            <span>Mes modules</span>
-            <strong><?= (int) $stats[0] ?></strong>
-            <small>Enseignements attribués</small>
-        </article>
-
-        <article class="stat-card">
-            <span>Évaluations</span>
-            <strong><?= (int) $stats[1] ?></strong>
-            <small>Dans mes enseignements</small>
-        </article>
-
-        <article class="stat-card">
-            <span>Notes saisies</span>
-            <strong><?= (int) $stats[2] ?></strong>
-            <small>Notes enregistrées</small>
-        </article>
-
-    </div>
-
-    <h2>Mes enseignements</h2>
-
     <?php
-    $records = $overviewModules;
-    $columns = $overviewColumns;
-    require dirname(__DIR__) . '/shared/table.php';
+    $moduleOptions = [];
+    $yearOptions = [];
+    $semesterOptions = [];
+    foreach ($assignedModules as $teaching) {
+        $moduleOptions[$teaching['id_module']] = $teaching['nom_module'] . ' (' . $teaching['code_module'] . ')';
+        $yearOptions[$teaching['id_annee']] = $teaching['annee'];
+        $semesterOptions[$teaching['id_semestre']] = $teaching['semestre'];
+    }
+    $kpiCards = [
+        ['Mes modules', $stats['modules'] ?? 0, '▤', 'Modules distincts qui me sont attribués'],
+        ['Étudiants concernés', $stats['students'] ?? 0, '♙', 'Étudiants distincts inscrits'],
+        ['Évaluations', $stats['evaluations'] ?? 0, '✎', 'Évaluations de mes enseignements'],
+        ['Notes saisies', $stats['grades'] ?? 0, '✓', 'Notes enregistrées'],
+        ['Notes restantes', $stats['missing'] ?? 0, '…', 'Places de notes sans saisie'],
+        ['Moyenne générale / 20', $stats['average'] === null ? '—' : number_format($stats['average'], 2, ',', ' '), '◉', 'Pondérée par les coefficients et barèmes'],
+    ];
     ?>
+    <section class="dashboard-welcome professor-welcome">
+        <div><span class="dashboard-eyebrow">SUIVI PÉDAGOGIQUE</span>
+            <h2>Bonjour, <?= $e($profile['prenom']) ?></h2>
+            <p>Une vue actualisée de vos enseignements, étudiants et notes.</p>
+        </div><a class="dashboard-primary-button" href="index.php?route=professor&amp;page=modules">Consulter mes modules</a>
+    </section>
+
+    <form class="professor-filter-bar" method="GET" action="index.php">
+        <input type="hidden" name="route" value="professor"><input type="hidden" name="page" value="overview">
+        <label>Module<select name="id_module"><option value="0">Tous mes modules</option>
+            <?php foreach ($moduleOptions as $id => $label): ?><option value="<?= (int) $id ?>" <?= (int) $overviewFilters['id_module'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?>
+        </select></label>
+        <label>Année universitaire<select name="id_annee"><option value="0">Toutes les années</option>
+            <?php foreach ($yearOptions as $id => $label): ?><option value="<?= (int) $id ?>" <?= (int) $overviewFilters['id_annee'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?>
+        </select></label>
+        <label>Semestre<select name="id_semestre"><option value="0">Tous les semestres</option>
+            <?php foreach ($semesterOptions as $id => $label): ?><option value="<?= (int) $id ?>" <?= (int) $overviewFilters['id_semestre'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?>
+        </select></label>
+        <button type="submit" class="dashboard-primary-button">Filtrer</button>
+    </form>
+
+    <section class="dashboard-kpi-grid professor-kpi-grid" aria-label="Mes indicateurs">
+        <?php foreach ($kpiCards as [$label, $value, $icon, $hint]): ?>
+            <article class="dashboard-kpi-card"><span class="dashboard-kpi-icon" aria-hidden="true"><?= $e($icon) ?></span><span class="dashboard-kpi-label"><?= $e($label) ?></span><strong><?= $e($value) ?></strong><small><?= $e($hint) ?></small></article>
+        <?php endforeach; ?>
+    </section>
+
+    <section class="dashboard-charts professor-charts" aria-label="Statistiques de mes enseignements">
+        <?php
+        $chartTitle = 'Étudiants par module'; $chartSubtitle = 'Étudiants inscrits distincts'; $chartType = 'bar'; $chartItems = $charts['studentsByModule'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+        $chartTitle = 'Distribution des notes'; $chartSubtitle = 'Notes converties sur 20'; $chartType = 'bar'; $chartItems = $charts['gradeDistribution'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+        $chartTitle = 'Moyenne pondérée par module'; $chartSubtitle = 'Barème / 20 · coefficient d’évaluation appliqué'; $chartType = 'bar'; $chartItems = $charts['averageByModule'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+        $chartTitle = 'Évaluations par type'; $chartSubtitle = 'Types définis dans la base'; $chartType = 'donut'; $chartItems = $charts['evaluationsByType'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+        $chartTitle = 'Saisie des notes'; $chartSubtitle = 'Notes enregistrées et emplacements restants'; $chartType = 'donut'; $chartItems = $charts['gradeProgress'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
+        ?>
+    </section>
+
+    <section class="professor-activities">
+        <header><div><h2>Activités récentes</h2><p>Dates issues des notes saisies et des évaluations planifiées.</p></div></header>
+        <?php if (empty($activities)): ?><p class="empty-inline">Aucune activité datée pour vos enseignements.</p><?php else: ?>
+            <ul><?php foreach ($activities as $activity): ?><li><span class="activity-mark" aria-hidden="true"><?= $activity['type'] === 'Note saisie' ? '✓' : '◷' ?></span><div><strong><?= $e($activity['type']) ?> · <?= $e($activity['code_module']) ?></strong><span><?= $e($activity['detail']) ?><?= !empty($activity['description']) ? ' — ' . $e($activity['description']) : '' ?></span></div><time><?= $e(date('d/m/Y', strtotime($activity['date_activite']))) ?></time></li><?php endforeach; ?></ul>
+        <?php endif; ?>
+    </section>
 
 
 <?php elseif ($page === 'profile'): ?>
@@ -135,6 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 id="password-form"
             >
 
+                <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
                 <input type="hidden" name="change_password" value="1">
 
                 <div class="profile-field">
@@ -192,63 +219,111 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
 
 
-<?php elseif ($page === 'announcements'): ?>
-
-    <?php require dirname(__DIR__) . '/shared/announcement-feed.php'; ?>
+<?php elseif ($page === 'notifications'): ?>
+    <?php $notificationCount = count($announcements); ?>
+    <section class="notifications-heading">
+        <div><span class="dashboard-eyebrow">COMMUNICATION</span><h2>Notifications</h2><p><?= (int) $announcementUnreadCount ?> annonce(s) non lue(s)</p></div>
+        <form method="GET" action="index.php"><input type="hidden" name="route" value="professor"><input type="hidden" name="page" value="notifications">
+            <label for="notification-filter">Afficher</label><select id="notification-filter" name="filter" onchange="this.form.submit()"><option value="all" <?= $announcementFilter === 'all' ? 'selected' : '' ?>>Toutes les annonces</option><option value="unread" <?= $announcementFilter === 'unread' ? 'selected' : '' ?>>Non lues uniquement</option></select><noscript><button type="submit">Filtrer</button></noscript>
+        </form>
+    </section>
+    <?php if (!$announcements): ?><p class="announcement-empty"><?= $announcementFilter === 'unread' ? 'Vous avez lu toutes les annonces qui vous sont destinées.' : 'Aucune annonce publiée ne vous est destinée pour le moment.' ?></p><?php else: ?>
+        <div class="announcement-feed professor-notification-feed">
+            <?php foreach ($announcements as $announcement): ?>
+                <article class="announcement-feed-card<?= empty($announcement['est_lue']) ? ' is-unread' : ' is-read' ?>">
+                    <div class="announcement-feed-meta"><span><?= empty($announcement['est_lue']) ? '<span class="notification-new">Nouvelle</span>' : 'Lue' ?></span><span><?= $e($announcement['destinataires'] === 'TOUS' ? 'Enseignants et étudiants' : 'Enseignants') ?></span>
+                        <?php if (!empty($announcement['date_publication'])): ?><time datetime="<?= $e($announcement['date_publication']) ?>"><?= $e(date('d/m/Y à H:i', strtotime($announcement['date_publication']))) ?></time><?php endif; ?>
+                    </div>
+                    <h2><?= $e($announcement['titre']) ?></h2><p><?= nl2br($e($announcement['contenu'])) ?></p>
+                    <?php if (empty($announcement['est_lue'])): ?><form method="POST" action="index.php?route=professor&amp;page=notifications"><input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>"><input type="hidden" name="id_annonce" value="<?= (int) $announcement['id_annonce'] ?>"><input type="hidden" name="filter" value="<?= $e($announcementFilter) ?>"><button type="submit" name="mark_announcement_read" value="1">Marquer comme lue</button></form><?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 
 
 <?php else: ?>
 
     <?php if ($page === 'grades'): ?>
-
-        <h2>Enregistrer une note</h2>
-
-        <form
-            class="grade-form"
-            method="post"
-            action="?route=professor&amp;page=grades"
-        >
-
-            <label>Évaluation</label>
-
-            <select name="id_evaluation" required>
-                <option value="">Choisir une évaluation</option>
-
-                <?php foreach ($evaluationOptions as $evaluation): ?>
-                    <option value="<?= (int) $evaluation['id_evaluation'] ?>">
-                        <?= $e($evaluation['code_module'] . ' · ' . $evaluation['libelle']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-
-            <label>Étudiant</label>
-
-            <select name="id_inscription" required>
-                <option value="">Choisir un étudiant</option>
-
-                <?php foreach ($registrationOptions as $student): ?>
-                    <option value="<?= (int) $student['id_inscription'] ?>">
-                        <?= $e($student['CNE'] . ' · ' . $student['prenom'] . ' ' . $student['nom']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-
-            <label>Note</label>
-            <input type="number" name="valeur" min="0" step="0.01" required>
-
-            <label>Observation (facultative)</label>
-            <input type="text" name="observation" maxlength="1000">
-
-            <button type="submit" name="save_grade" value="1">
-                Enregistrer la note
-            </button>
-
+        <?php
+        $selectedEvaluation = null;
+        foreach ($evaluationOptions as $evaluation) {
+            if ((int) $evaluation['id_evaluation'] === (int) $selectedEvaluationId) {
+                $selectedEvaluation = $evaluation;
+                break;
+            }
+        }
+        $selectedTeachingId = (int) ($selectedEvaluation['id_enseignement'] ?? ($_GET['id_enseignement'] ?? 0));
+        ?>
+        <section class="professor-page-heading"><div><span class="dashboard-eyebrow">SUIVI DES RÉSULTATS</span><h2>Notes</h2><p>Choisissez un enseignement et une évaluation pour afficher ses étudiants.</p></div></section>
+        <form class="professor-filter-bar" id="grade-selection-form" method="GET" action="index.php">
+            <input type="hidden" name="route" value="professor"><input type="hidden" name="page" value="grades">
+            <label for="grade-teaching">Module<select id="grade-teaching" name="id_enseignement"><option value="0">Choisir un module</option>
+                <?php foreach ($assignedModules as $teaching): ?><option value="<?= (int) $teaching['id_enseignement'] ?>" <?= $selectedTeachingId === (int) $teaching['id_enseignement'] ? 'selected' : '' ?>><?= $e($teaching['code_module'] . ' · ' . $teaching['nom_module'] . ' · ' . $teaching['annee'] . ' · ' . $teaching['semestre']) ?></option><?php endforeach; ?>
+            </select></label>
+            <label for="grade-evaluation-filter">Évaluation<select id="grade-evaluation-filter" name="id_evaluation"><option value="0">Choisir une évaluation</option>
+                <?php foreach ($evaluationOptions as $evaluation): ?><option data-teaching="<?= (int) $evaluation['id_enseignement'] ?>" value="<?= (int) $evaluation['id_evaluation'] ?>" <?= (int) $selectedEvaluationId === (int) $evaluation['id_evaluation'] ? 'selected' : '' ?>><?= $e($evaluation['code_module'] . ' · ' . $evaluation['libelle'] . ' (' . $evaluation['note_max'] . ' pts)') ?></option><?php endforeach; ?>
+            </select></label>
+            <label for="grade-search">Rechercher un étudiant<input id="grade-search" type="search" name="q" value="<?= $e($gradeSearch) ?>" placeholder="Nom, prénom ou CNE"></label>
+            <button class="dashboard-primary-button" type="submit">Afficher</button>
         </form>
+
+        <?php if ($selectedEvaluation): ?>
+            <form class="grade-form professor-grade-form" method="POST" action="index.php?route=professor&amp;page=grades">
+                <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
+                <input type="hidden" name="id_evaluation" value="<?= (int) $selectedEvaluation['id_evaluation'] ?>">
+                <div class="grade-form-heading"><div><h3><?= $e($selectedEvaluation['code_module'] . ' · ' . $selectedEvaluation['libelle']) ?></h3><p>Barème : <?= $e($selectedEvaluation['note_max']) ?> points. Une note existante sera mise à jour.</p></div></div>
+                <?php if ($registrationOptions): ?>
+                    <label for="grade-student">Étudiant concerné</label>
+                    <select id="grade-student" name="id_inscription" required><option value="">Choisir un étudiant inscrit</option>
+                        <?php foreach ($registrationOptions as $student): ?><option value="<?= (int) $student['id_inscription'] ?>" data-grade="<?= $student['note_existante'] === null ? '' : $e($student['note_existante']) ?>"><?= $e($student['CNE'] . ' · ' . $student['prenom'] . ' ' . $student['nom'] . ($student['note_existante'] !== null ? ' — note actuelle : ' . $student['note_existante'] : ' — note à saisir')) ?></option><?php endforeach; ?>
+                    </select>
+                    <label for="grade-value">Note sur <?= $e($selectedEvaluation['note_max']) ?></label>
+                    <input id="grade-value" type="number" name="valeur" min="0" max="<?= $e($selectedEvaluation['note_max']) ?>" step="0.01" required>
+                    <label for="grade-observation">Observation (facultative)</label><input id="grade-observation" type="text" name="observation" maxlength="1000">
+                    <button type="submit" name="save_grade" value="1">Enregistrer la note</button>
+                <?php else: ?><p class="empty-inline">Aucun étudiant avec une inscription validée n’est concerné par cette évaluation.</p><?php endif; ?>
+            </form>
+            <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const teaching = document.getElementById('grade-teaching');
+                const evaluation = document.getElementById('grade-evaluation-filter');
+                const student = document.getElementById('grade-student');
+                const grade = document.getElementById('grade-value');
+                function filterEvaluations(reset) {
+                    const teachingId = teaching.value;
+                    Array.from(evaluation.options).forEach(option => {
+                        if (!option.dataset.teaching) return;
+                        option.hidden = teachingId !== '0' && option.dataset.teaching !== teachingId;
+                        if (reset && option.hidden && option.selected) option.selected = false;
+                    });
+                }
+                teaching.addEventListener('change', () => filterEvaluations(true));
+                filterEvaluations(false);
+                if (student && grade) student.addEventListener('change', () => { grade.value = student.selectedOptions[0]?.dataset.grade || ''; });
+            });
+            </script>
+        <?php else: ?><p class="empty-inline">Sélectionnez un module et une évaluation pour voir les étudiants concernés et saisir leurs notes.</p><?php endif; ?>
 
     <?php endif; ?>
 
-    <h2><?= $e($title) ?></h2>
-
-    <?php require dirname(__DIR__) . '/shared/table.php'; ?>
+    <?php if ($page === 'modules'): ?>
+        <section class="professor-page-heading"><div><span class="dashboard-eyebrow">MES ENSEIGNEMENTS</span><h2>Mes modules</h2><p>Modules attribués à votre compte, avec leur année, semestre et coefficient.</p></div></section>
+        <?php if (!$records): ?><p class="empty-inline">Aucun module ne vous a été attribué pour le moment.</p><?php else: ?>
+            <div class="professor-module-grid">
+                <?php foreach ($records as $module): ?><article class="professor-module-card"><div class="module-code"><?= $e($module['code_module']) ?></div><h3><?= $e($module['nom_module']) ?></h3><p><?= $e($module['nom_filiere']) ?> · <?= $e($module['annee']) ?> · <?= $e($module['semestre']) ?></p><div class="module-card-footer"><span>Coefficient <?= $e($module['coefficient_module']) ?></span><span class="status-pill"><?= $e($module['statut']) ?></span></div><a href="index.php?route=professor&amp;page=students&amp;id_enseignement=<?= (int) $module['id_enseignement'] ?>">Voir les étudiants</a></article><?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    <?php else: ?>
+        <section class="professor-page-heading"><div><span class="dashboard-eyebrow">MES DONNÉES PÉDAGOGIQUES</span><h2><?= $e($title) ?></h2></div></section>
+        <?php if ($page === 'students'): ?>
+            <form class="professor-filter-bar" method="GET" action="index.php"><input type="hidden" name="route" value="professor"><input type="hidden" name="page" value="students">
+                <label>Enseignement<select name="id_enseignement"><option value="0">Tous mes enseignements</option><?php foreach ($assignedModules as $teaching): ?><option value="<?= (int) $teaching['id_enseignement'] ?>" <?= $studentTeaching === (int) $teaching['id_enseignement'] ? 'selected' : '' ?>><?= $e($teaching['code_module'] . ' · ' . $teaching['nom_filiere'] . ' · ' . $teaching['annee'] . ' · ' . $teaching['semestre']) ?></option><?php endforeach; ?></select></label>
+                <label>Rechercher<input type="search" name="q" value="<?= $e($studentSearch) ?>" placeholder="Nom, prénom ou CNE"></label><button class="dashboard-primary-button" type="submit">Rechercher</button>
+            </form>
+        <?php endif; ?>
+        <?php if ($page === 'evaluations'): ?><p class="page-helper">Les évaluations sont en lecture seule dans les droits actuels de l’application. Elles sont rattachées aux enseignements qui vous sont attribués.</p><?php endif; ?>
+        <?php require dirname(__DIR__) . '/shared/table.php'; ?>
+    <?php endif; ?>
 
 <?php endif; ?>

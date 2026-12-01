@@ -76,41 +76,4 @@ final class Grade extends Model
         ]);
     }
 
-    public function evaluationOptions(int $professorId): array
-    {
-        $query = $this->db->prepare(
-            'SELECT ev.id_evaluation, ev.libelle, ev.note_max, m.code_module
-             FROM Evaluation ev
-             JOIN Enseignement en
-                ON en.id_enseignement = ev.id_enseignement
-             JOIN Module m ON m.id_module = en.id_module
-             WHERE en.id_enseignant = ?
-             ORDER BY ev.date_evaluation DESC'
-        );
-
-        $query->execute([$professorId]);
-
-        return $query->fetchAll();
-    }
-
-    public function registrationOptions(int $professorId): array
-    {
-        $query = $this->db->prepare(
-            'SELECT DISTINCT i.id_inscription, e.CNE, e.prenom, e.nom,
-                    m.code_module
-             FROM Inscription i
-             JOIN Etudiant e ON e.id_etudiant = i.id_etudiant
-             JOIN Enseignement en
-                ON en.id_filiere = i.id_filiere
-                AND en.id_annee = i.id_annee
-             JOIN Module m ON m.id_module = en.id_module
-             WHERE en.id_enseignant = ?
-                AND i.statut = "VALIDEE"
-             ORDER BY e.nom'
-        );
-
-        $query->execute([$professorId]);
-
-        return $query->fetchAll();
-    }
 }

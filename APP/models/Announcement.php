@@ -81,20 +81,66 @@ final class Announcement extends Model
         $this->db->prepare('DELETE FROM Annonce WHERE id_annonce = ?')->execute([$id]);
     }
 
-    public function forRecipient(string $role): array
+    public function forRecipient(string $role, ?int $userId = null, bool $unreadOnly = false): array
     {
         if (!in_array($role, ['ETUDIANT', 'ENSEIGNANT'], true)) {
             return [];
         }
+        $readJoin = $userId !== null
+            ? ' LEFT JOIN AnnonceLecture lecture
+                    ON lecture.id_annonce = a.id_annonce AND lecture.id_utilisateur = ?'
+            : '';
+        $readState = $userId !== null
+            ? ', CASE WHEN lecture.id_annonce IS NULL THEN 0 ELSE 1 END AS est_lue'
+            : '';
+        $readFilter = $unreadOnly && $userId !== null ? ' AND lecture.id_annonce IS NULL' : '';
+        $params = $userId !== null ? [$userId, $role] : [$role];
         return $this->rows(
-            'SELECT titre, contenu, destinataires, date_publication, date_expiration
-             FROM Annonce
-             WHERE statut = "PUBLIEE"
-               AND destinataires IN (?, "TOUS")
-               AND (date_expiration IS NULL OR date_expiration >= CURRENT_DATE())
-             ORDER BY date_publication DESC, id_annonce DESC',
-            [$role]
+            'SELECT a.id_annonce, a.titre, a.contenu, a.destinataires,
+                    a.date_publication, a.date_expiration' . $readState . '
+             FROM Annonce a' . $readJoin . '
+             WHERE a.statut = "PUBLIEE"
+               AND a.destinataires IN (?, "TOUS")
+               AND (a.date_expiration IS NULL OR a.date_expiration >= CURRENT_DATE())' . $readFilter . '
+             ORDER BY a.date_publication DESC, a.id_annonce DESC',
+            $params
         );
+    }
+
+    public function unreadCount(string $role, int $userId): int
+    {
+        if (!in_array($role, ['ETUDIANT', 'ENSEIGNANT'], true)) {
+            return 0;
+        }
+        return (int) $this->scalar(
+            'SELECT COUNT(*)
+             FROM Annonce a
+             LEFT JOIN AnnonceLecture lecture
+                ON lecture.id_annonce = a.id_annonce AND lecture.id_utilisateur = ?
+             WHERE a.statut = "PUBLIEE"
+               AND a.destinataires IN (?, "TOUS")
+               AND (a.date_expiration IS NULL OR a.date_expiration >= CURRENT_DATE())
+               AND lecture.id_annonce IS NULL',
+            [$userId, $role]
+        );
+    }
+
+    public function markRead(int $announcementId, string $role, int $userId): bool
+    {
+        if (!in_array($role, ['ETUDIANT', 'ENSEIGNANT'], true)) {
+            return false;
+        }
+        $query = $this->db->prepare(
+            'INSERT INTO AnnonceLecture (id_annonce, id_utilisateur, date_lecture)
+             SELECT a.id_annonce, ?, CURRENT_TIMESTAMP
+             FROM Annonce a
+             WHERE a.id_annonce = ? AND a.statut = "PUBLIEE"
+               AND a.destinataires IN (?, "TOUS")
+               AND (a.date_expiration IS NULL OR a.date_expiration >= CURRENT_DATE())
+             ON DUPLICATE KEY UPDATE date_lecture = CURRENT_TIMESTAMP'
+        );
+        $query->execute([$userId, $announcementId, $role]);
+        return $query->rowCount() > 0;
     }
 
     public function validRecipient(string $recipient): bool
@@ -105,5 +151,12 @@ final class Announcement extends Model
     public function validStatus(string $status): string
     {
         return in_array($status, self::STATUSES, true) ? $status : 'PUBLIEE';
+    }
+
+    private function scalar(string $sql, array $params): mixed
+    {
+        $query = $this->db->prepare($sql);
+        $query->execute($params);
+        return $query->fetchColumn();
     }
 }
