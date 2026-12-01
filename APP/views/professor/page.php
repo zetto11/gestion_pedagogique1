@@ -46,14 +46,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <?php elseif ($page === 'overview'): ?>
     <?php
-    $moduleOptions = [];
-    $yearOptions = [];
-    $semesterOptions = [];
-    foreach ($assignedModules as $teaching) {
-        $moduleOptions[$teaching['id_module']] = $teaching['nom_module'] . ' (' . $teaching['code_module'] . ')';
-        $yearOptions[$teaching['id_annee']] = $teaching['annee'];
-        $semesterOptions[$teaching['id_semestre']] = $teaching['semestre'];
-    }
     $kpiCards = [
         ['Mes modules', $stats['modules'] ?? 0, '▤', 'Modules distincts qui me sont attribués'],
         ['Étudiants concernés', $stats['students'] ?? 0, '♙', 'Étudiants distincts inscrits'],
@@ -69,20 +61,6 @@ document.addEventListener('DOMContentLoaded', function () {
             <p>Une vue actualisée de vos enseignements, étudiants et notes.</p>
         </div><a class="dashboard-primary-button" href="index.php?route=professor&amp;page=modules">Consulter mes modules</a>
     </section>
-
-    <form class="professor-filter-bar" method="GET" action="index.php">
-        <input type="hidden" name="route" value="professor"><input type="hidden" name="page" value="overview">
-        <label>Module<select name="id_module"><option value="0">Tous mes modules</option>
-            <?php foreach ($moduleOptions as $id => $label): ?><option value="<?= (int) $id ?>" <?= (int) $overviewFilters['id_module'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?>
-        </select></label>
-        <label>Année universitaire<select name="id_annee"><option value="0">Toutes les années</option>
-            <?php foreach ($yearOptions as $id => $label): ?><option value="<?= (int) $id ?>" <?= (int) $overviewFilters['id_annee'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?>
-        </select></label>
-        <label>Semestre<select name="id_semestre"><option value="0">Tous les semestres</option>
-            <?php foreach ($semesterOptions as $id => $label): ?><option value="<?= (int) $id ?>" <?= (int) $overviewFilters['id_semestre'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?>
-        </select></label>
-        <button type="submit" class="dashboard-primary-button">Filtrer</button>
-    </form>
 
     <section class="dashboard-kpi-grid professor-kpi-grid" aria-label="Mes indicateurs">
         <?php foreach ($kpiCards as [$label, $value, $icon, $hint]): ?>
@@ -309,9 +287,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     <?php if ($page === 'modules'): ?>
         <section class="professor-page-heading"><div><span class="dashboard-eyebrow">MES ENSEIGNEMENTS</span><h2>Mes modules</h2><p>Modules attribués à votre compte, avec leur année, semestre et coefficient.</p></div></section>
+        <form class="professor-module-filters" method="GET" action="index.php">
+            <input type="hidden" name="route" value="professor"><input type="hidden" name="page" value="modules">
+            <label>Module<select name="id_module"><option value="0">Tous les modules</option><?php foreach ($moduleFilterOptions['modules'] as $id => $label): ?><option value="<?= (int) $id ?>" <?= $moduleFilters['id_module'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?></select></label>
+            <label>Année universitaire<select name="id_annee"><option value="0">Toutes les années</option><?php foreach ($moduleFilterOptions['years'] as $id => $label): ?><option value="<?= (int) $id ?>" <?= $moduleFilters['id_annee'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?></select></label>
+            <label>Semestre<select name="id_semestre"><option value="0">Tous les semestres</option><?php foreach ($moduleFilterOptions['semesters'] as $id => $label): ?><option value="<?= (int) $id ?>" <?= $moduleFilters['id_semestre'] === (int) $id ? 'selected' : '' ?>><?= $e($label) ?></option><?php endforeach; ?></select></label>
+            <button type="submit" class="dashboard-primary-button">Filtrer</button>
+            <?php if (array_filter($moduleFilters)): ?><a class="professor-filter-reset" href="index.php?route=professor&amp;page=modules">Réinitialiser</a><?php endif; ?>
+        </form>
         <?php if (!$records): ?><p class="empty-inline">Aucun module ne vous a été attribué pour le moment.</p><?php else: ?>
             <div class="professor-module-grid">
-                <?php foreach ($records as $module): ?><article class="professor-module-card"><div class="module-code"><?= $e($module['code_module']) ?></div><h3><?= $e($module['nom_module']) ?></h3><p><?= $e($module['nom_filiere']) ?> · <?= $e($module['annee']) ?> · <?= $e($module['semestre']) ?></p><div class="module-card-footer"><span>Coefficient <?= $e($module['coefficient_module']) ?></span><span class="status-pill"><?= $e($module['statut']) ?></span></div><a href="index.php?route=professor&amp;page=students&amp;id_enseignement=<?= (int) $module['id_enseignement'] ?>">Voir les étudiants</a></article><?php endforeach; ?>
+                <?php foreach ($records as $module): ?><article class="professor-module-card">
+                    <header class="professor-module-card-head"><span class="professor-module-icon" aria-hidden="true">▤</span><span class="module-code"><?= $e($module['code_module']) ?></span><span class="status-pill"><?= $e($module['statut']) ?></span></header>
+                    <div class="professor-module-card-body"><p class="professor-module-track"><?= $e($module['nom_filiere']) ?></p><h3><?= $e($module['nom_module']) ?></h3><p class="professor-module-period"><?= $e($module['annee']) ?> <span>·</span> <?= $e($module['semestre']) ?></p></div>
+                    <footer class="professor-module-card-footer"><span>Coefficient <strong><?= $e($module['coefficient_module']) ?></strong></span><a href="index.php?route=professor&amp;page=students&amp;id_enseignement=<?= (int) $module['id_enseignement'] ?>">Voir les étudiants <span aria-hidden="true">→</span></a></footer>
+                </article><?php endforeach; ?>
             </div>
         <?php endif; ?>
     <?php else: ?>
