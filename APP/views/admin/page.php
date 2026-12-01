@@ -138,26 +138,31 @@ document.querySelectorAll('.auto-message').forEach(message => {
         <?php
         $chartTitle = 'Étudiants par filière';
         $chartSubtitle = 'Inscriptions validées · étudiants distincts';
+        $chartType = 'bar';
         $chartItems = $charts['studentsByFiliere'];
         require dirname(__DIR__) . '/shared/bar-chart.php';
 
         $chartTitle = 'Inscriptions par année universitaire';
         $chartSubtitle = 'Toutes les inscriptions enregistrées';
+        $chartType = 'line';
         $chartItems = $charts['registrationsByYear'];
         require dirname(__DIR__) . '/shared/bar-chart.php';
 
         $chartTitle = 'Distribution des notes';
         $chartSubtitle = 'Notes validées, converties sur 20';
+        $chartType = 'bar';
         $chartItems = $charts['gradeDistribution'];
         require dirname(__DIR__) . '/shared/bar-chart.php';
 
         $chartTitle = 'Moyenne par module';
         $chartSubtitle = 'Moyennes des notes validées, sur 20';
+        $chartType = 'bar';
         $chartItems = $charts['averageByModule'];
         require dirname(__DIR__) . '/shared/bar-chart.php';
 
         $chartTitle = 'Évaluations par type';
         $chartSubtitle = 'Nombre d’évaluations enregistrées';
+        $chartType = 'donut';
         $chartItems = $charts['evaluationsByType'];
         require dirname(__DIR__) . '/shared/bar-chart.php';
         ?>
