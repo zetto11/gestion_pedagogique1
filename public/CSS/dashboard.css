@@ -1526,3 +1526,45 @@ textarea {
     .content > .notifications-heading form { width: 100%; align-items: center; }
     .notifications-heading select { flex: 1; }
 }
+
+/* Fix inherited direct-child card and form constraints in professor pages. */
+.content > .professor-module-grid {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.content > .professor-module-grid:hover { transform: none; box-shadow: none; }
+.content > .professor-module-grid::before { display: none; }
+.content .professor-module-card h3 { margin: 0; padding: 0; color: var(--color-text); font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.content .professor-module-card p { margin: 0; color: var(--color-muted); font-size: 11px; font-weight: 400; line-height: 1.5; letter-spacing: normal; }
+.content > form.professor-filter-bar {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 12px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+.content > form.professor-filter-bar label { display: grid; align-self: end; gap: 6px; width: 100%; min-width: 0; margin: 0; }
+.content > form.professor-filter-bar select,
+.content > form.professor-filter-bar input { width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 8px 10px; border: 1px solid #dce7ef; border-radius: 8px; background: #fbfdff; color: var(--color-text); font: inherit; font-size: 11px; }
+.content > form.professor-filter-bar > button { align-self: end; justify-self: start; width: auto; height: 40px; min-height: 40px; margin: 0; padding: 0 16px; border: 0; border-radius: 8px; background: var(--color-accent-dark); color: #fff; font: inherit; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.content > .table-wrap.professor-data-table { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0; border-color: #dbe6ef; background: #fff; }
+.content > .table-wrap.professor-data-table::before { display: none; }
+@media (max-width: 900px) {
+    .content > form.professor-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .content > form.professor-filter-bar > button { justify-self: start; }
+}
+@media (max-width: 520px) {
+    .content > form.professor-filter-bar { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+    .content > form.professor-filter-bar > button { justify-self: stretch; width: 100%; }
+}
