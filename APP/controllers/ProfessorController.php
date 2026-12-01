@@ -128,17 +128,23 @@ final class ProfessorController extends Controller
         }
 
         $assignedModules = $profile ? $model->modules((int) $profile['id_enseignant']) : [];
-        $overviewFilters = [
+        $moduleFilters = [
             'id_module' => $this->getPositiveInt('id_module'),
             'id_annee' => $this->getPositiveInt('id_annee'),
             'id_semestre' => $this->getPositiveInt('id_semestre'),
         ];
-        if ($profile && array_filter($overviewFilters) && !$model->validFilters((int) $profile['id_enseignant'], $overviewFilters)) {
-            $overviewFilters = array_fill_keys(array_keys($overviewFilters), 0);
+        if ($profile && $page === 'modules' && array_filter($moduleFilters) && !$model->validFilters((int) $profile['id_enseignant'], $moduleFilters)) {
+            $moduleFilters = array_fill_keys(array_keys($moduleFilters), 0);
             $error = 'Les filtres choisis ne correspondent pas à vos enseignements.';
         }
+        $moduleFilterOptions = ['modules' => [], 'years' => [], 'semesters' => []];
+        foreach ($assignedModules as $teaching) {
+            $moduleFilterOptions['modules'][(int) $teaching['id_module']] = $teaching['nom_module'] . ' (' . $teaching['code_module'] . ')';
+            $moduleFilterOptions['years'][(int) $teaching['id_annee']] = $teaching['annee'];
+            $moduleFilterOptions['semesters'][(int) $teaching['id_semestre']] = $teaching['semestre'];
+        }
         $overviewData = $profile && $page === 'overview'
-            ? $model->dashboard((int) $profile['id_enseignant'], $overviewFilters)
+            ? $model->dashboard((int) $profile['id_enseignant'])
             : ['kpis' => [], 'charts' => [], 'activities' => []];
 
         $records = [];
@@ -167,6 +173,12 @@ final class ProfessorController extends Controller
             $professorId = (int) $profile['id_enseignant'];
             if ($page === 'modules') {
                 $records = $assignedModules;
+                foreach ($moduleFilters as $filter => $value) {
+                    if ($value > 0) {
+                        $records = array_filter($records, static fn(array $module): bool => (int) $module[$filter] === $value);
+                    }
+                }
+                $records = array_values($records);
                 $columns = ['code_module', 'nom_module', 'nom_filiere', 'annee', 'semestre', 'coefficient_module', 'statut'];
             } elseif ($page === 'students') {
                 $records = $model->students($professorId, $studentSearch, $studentTeaching);
@@ -221,7 +233,8 @@ final class ProfessorController extends Controller
             'stats' => $overviewData['kpis'],
             'charts' => $overviewData['charts'],
             'activities' => $overviewData['activities'],
-            'overviewFilters' => $overviewFilters,
+            'moduleFilters' => $moduleFilters,
+            'moduleFilterOptions' => $moduleFilterOptions,
             'assignedModules' => $assignedModules,
             'records' => $records,
             'columns' => $columns,
