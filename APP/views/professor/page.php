@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </form>
         <?php endif; ?>
         <?php if ($page === 'evaluations'): ?><p class="page-helper">Les évaluations sont en lecture seule dans les droits actuels de l’application. Elles sont rattachées aux enseignements qui vous sont attribués.</p><?php endif; ?>
-        <?php require dirname(__DIR__) . '/shared/table.php'; ?>
+        <?php $tableClass = 'professor-data-table professor-table-' . $page; require dirname(__DIR__) . '/shared/table.php'; ?>
     <?php endif; ?>
 
 <?php endif; ?>

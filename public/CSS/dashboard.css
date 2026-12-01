@@ -1456,10 +1456,61 @@ textarea {
 .professor-notification-feed .announcement-feed-card button { min-height: 34px; padding: 0 12px; border: 1px solid #cfe1ef; border-radius: 8px; background: #fff; color: var(--color-accent-dark); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
 .content > .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--color-border); border-radius: 12px; background: #fff; }
 .content > .table-wrap table { min-width: 720px; margin: 0; }
+.content > .table-wrap.professor-data-table { border-color: #dbe6ef; border-radius: 14px; box-shadow: 0 5px 18px rgba(30, 68, 100, .06); scrollbar-color: #b9cad8 #f3f7fa; scrollbar-width: thin; }
+.content > .table-wrap.professor-data-table table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: #fff; }
+.content > .table-wrap.professor-table-students table { min-width: 1285px; }
+.content > .table-wrap.professor-table-evaluations table { min-width: 1010px; }
+.content > .table-wrap.professor-table-grades table { min-width: 1010px; }
+.professor-table-students th:nth-child(1) { width: 95px; }
+.professor-table-students th:nth-child(2), .professor-table-students th:nth-child(3) { width: 125px; }
+.professor-table-students th:nth-child(4) { width: 220px; }
+.professor-table-students th:nth-child(5) { width: 110px; }
+.professor-table-students th:nth-child(6) { width: 190px; }
+.professor-table-students th:nth-child(7) { width: 170px; }
+.professor-table-students th:nth-child(8), .professor-table-students th:nth-child(9) { width: 125px; }
+.professor-table-evaluations th:nth-child(1) { width: 100px; }
+.professor-table-evaluations th:nth-child(2) { width: 190px; }
+.professor-table-evaluations th:nth-child(3) { width: 220px; }
+.professor-table-evaluations th:nth-child(4) { width: 170px; }
+.professor-table-evaluations th:nth-child(5) { width: 130px; }
+.professor-table-evaluations th:nth-child(6), .professor-table-evaluations th:nth-child(7) { width: 100px; }
+.professor-table-grades th:nth-child(1) { width: 100px; }
+.professor-table-grades th:nth-child(2) { width: 180px; }
+.professor-table-grades th:nth-child(3) { width: 100px; }
+.professor-table-grades th:nth-child(4) { width: 180px; }
+.professor-table-grades th:nth-child(5), .professor-table-grades th:nth-child(6) { width: 90px; }
+.professor-table-grades th:nth-child(7) { width: 150px; }
+.professor-table-grades th:nth-child(8) { width: 120px; }
+.professor-data-table thead th { position: sticky; top: 0; z-index: 1; padding: 13px 15px; background: #eff6fb; color: #526276; font-size: 10px; letter-spacing: .45px; text-transform: uppercase; white-space: nowrap; }
+.professor-data-table tbody td { padding: 13px 15px; color: #344154; font-size: 11px; line-height: 1.45; vertical-align: middle; overflow-wrap: anywhere; }
+.professor-data-table tbody tr:nth-child(even) td { background: #fbfdff; }
+.professor-data-table tbody tr:hover td { background: #f1f8fc; }
+.professor-data-table tbody tr:last-child td { border-bottom: 0; }
+.professor-data-table .status-pill { display: inline-flex; align-items: center; min-height: 23px; padding: 3px 9px; border-radius: 999px; background: #eef2f6; color: #5d6b7b; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.professor-data-table .status-pill.status-validee { background: #e8f6ee; color: #28764b; }
+.professor-data-table .status-pill.status-brouillon { background: #fff4df; color: #94621a; }
+.professor-data-table .status-pill.status-en_cours { background: #e6f3fb; color: #1e5fa8; }
+.professor-data-table .status-pill.status-termine { background: #eef2f6; color: #5d6b7b; }
+.professor-data-table .status-pill.status-planifie { background: #f3edff; color: #6746a5; }
+.professor-data-table .empty-inline { margin: 0; }
+.content > .empty-inline { padding: 16px 18px; border: 1px dashed #cbddea; border-radius: 12px; background: #fbfdff; color: var(--color-muted); font-size: 12px; }
 @media (max-width: 900px) {
     .content > .professor-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .professor-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .professor-charts > .chart-card:nth-child(n) { grid-column: span 1; }
+}
+@media (max-width: 700px) {
+    .content > .table-wrap.professor-data-table { overflow: visible; border: 0; background: transparent; box-shadow: none; }
+    .content > .table-wrap.professor-data-table table { display: block; width: 100%; min-width: 0; }
+    .professor-data-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .professor-data-table tbody { display: grid; gap: 10px; }
+    .professor-data-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); padding: 4px 13px; border: 1px solid #dbe6ef; border-radius: 12px; background: #fff; box-shadow: 0 3px 10px rgba(30, 68, 100, .045); }
+    .professor-data-table tbody tr:nth-child(even) td,
+    .professor-data-table tbody tr:hover td { background: transparent; }
+    .professor-data-table tbody td { display: grid; grid-template-columns: minmax(96px, .8fr) minmax(0, 1.2fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid #edf1f5; font-size: 11px; }
+    .professor-data-table tbody td::before { content: attr(data-label); color: #718094; font-size: 9px; font-weight: 700; }
+    .professor-data-table tbody tr:last-child td { border-bottom: 1px solid #edf1f5; }
+    .professor-data-table tbody tr td:last-child { border-bottom: 0; }
 }
 @media (max-width: 520px) {
     .content > .professor-welcome, .content > .notifications-heading { align-items: flex-start; flex-direction: column; }
