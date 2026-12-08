@@ -109,6 +109,16 @@ final class Professor extends Model
                      ORDER BY m.code_module',
                     [$professorId, ...$scopeParams]
                 ),
+                'evaluationsByModule' => $this->rows(
+                    'SELECT m.code_module AS label,
+                            COUNT(DISTINCT ev.id_evaluation) AS value' . $from . '
+                     JOIN Module m ON m.id_module = en.id_module
+                     LEFT JOIN Evaluation ev ON ev.id_enseignement = en.id_enseignement
+                     ' . $scope . '
+                     GROUP BY m.id_module, m.code_module
+                     ORDER BY m.code_module',
+                    [$professorId, ...$scopeParams]
+                ),
                 'gradeDistribution' => $this->gradeDistribution($professorId, $filters),
                 'averageByModule' => $this->rows(
                     'SELECT m.code_module AS label,
