@@ -72,6 +72,8 @@ document.addEventListener('DOMContentLoaded', function () {
         <?php
         $chartTitle = 'Étudiants par module'; $chartSubtitle = 'Étudiants inscrits distincts'; $chartType = 'bar'; $chartItems = $charts['studentsByModule'];
         require dirname(__DIR__) . '/shared/bar-chart.php';
+        $chartTitle = 'Évaluations par module'; $chartSubtitle = 'Évaluations rattachées à vos enseignements'; $chartType = 'bar'; $chartItems = $charts['evaluationsByModule'];
+        require dirname(__DIR__) . '/shared/bar-chart.php';
         $chartTitle = 'Distribution des notes'; $chartSubtitle = 'Notes converties sur 20'; $chartType = 'bar'; $chartItems = $charts['gradeDistribution'];
         require dirname(__DIR__) . '/shared/bar-chart.php';
         $chartTitle = 'Moyenne pondérée par module'; $chartSubtitle = 'Barème / 20 · coefficient d’évaluation appliqué'; $chartType = 'bar'; $chartItems = $charts['averageByModule'];
@@ -200,7 +202,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <?php elseif ($page === 'notifications'): ?>
     <?php $notificationCount = count($announcements); ?>
     <section class="notifications-heading">
-        <div><span class="dashboard-eyebrow">COMMUNICATION</span><h2>Notifications</h2><p><?= (int) $announcementUnreadCount ?> annonce(s) non lue(s)</p></div>
+        <div><span class="dashboard-eyebrow">COMMUNICATION</span><h2>Notifications</h2><p>Annonces envoyées par l’administration · <?= (int) $announcementUnreadCount ?> non lue(s)</p></div>
         <form method="GET" action="index.php"><input type="hidden" name="route" value="professor"><input type="hidden" name="page" value="notifications">
             <label for="notification-filter">Afficher</label><select id="notification-filter" name="filter" onchange="this.form.submit()"><option value="all" <?= $announcementFilter === 'all' ? 'selected' : '' ?>>Toutes les annonces</option><option value="unread" <?= $announcementFilter === 'unread' ? 'selected' : '' ?>>Non lues uniquement</option></select><noscript><button type="submit">Filtrer</button></noscript>
         </form>
@@ -300,9 +302,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 <?php foreach ($records as $module): ?><article class="professor-module-card">
                     <header class="professor-module-card-head"><span class="professor-module-icon" aria-hidden="true">▤</span><span class="module-code"><?= $e($module['code_module']) ?></span><span class="status-pill"><?= $e($module['statut']) ?></span></header>
                     <div class="professor-module-card-body"><p class="professor-module-track"><?= $e($module['nom_filiere']) ?></p><h3><?= $e($module['nom_module']) ?></h3><p class="professor-module-period"><?= $e($module['annee']) ?> <span>·</span> <?= $e($module['semestre']) ?></p></div>
-                    <footer class="professor-module-card-footer"><span>Coefficient <strong><?= $e($module['coefficient_module']) ?></strong></span><a href="index.php?route=professor&amp;page=students&amp;id_enseignement=<?= (int) $module['id_enseignement'] ?>">Voir les étudiants <span aria-hidden="true">→</span></a></footer>
+                    <footer class="professor-module-card-footer"><span>Coefficient <strong><?= $e($module['coefficient_module']) ?></strong></span><button type="button" data-open-modal="module-students-<?= (int) $module['id_enseignement'] ?>">Voir les étudiants <span aria-hidden="true">→</span></button></footer>
                 </article><?php endforeach; ?>
             </div>
+            <?php foreach ($records as $module): $moduleId = (int) $module['id_enseignement']; $moduleRoster = $moduleStudents[$moduleId] ?? []; ?>
+                <dialog class="admin-modal professor-students-modal" id="module-students-<?= $moduleId ?>" aria-labelledby="module-students-title-<?= $moduleId ?>">
+                    <div class="admin-modal-header"><div><span class="dashboard-eyebrow"><?= $e($module['code_module']) ?> · <?= $e($module['nom_filiere']) ?></span><h2 id="module-students-title-<?= $moduleId ?>">Étudiants du module</h2><p><?= $e($module['nom_module']) ?> · <?= $e($module['annee']) ?> · <?= $e($module['semestre']) ?> · <?= count($moduleRoster) ?> étudiant(s)</p></div><button class="admin-modal-close" type="button" data-close-module-modal aria-label="Fermer">×</button></div>
+                    <?php if (!$moduleRoster): ?><p class="module-students-empty">Aucun étudiant inscrit et validé pour cet enseignement.</p><?php else: ?>
+                        <div class="module-students-list"><div class="module-students-row module-students-labels"><span>Étudiant</span><span>CNE</span><span>Adresse e-mail</span></div><?php foreach ($moduleRoster as $student): ?><div class="module-students-row"><strong><?= $e($student['prenom'] . ' ' . $student['nom']) ?></strong><span><?= $e($student['CNE']) ?></span><a href="mailto:<?= $e($student['email']) ?>"><?= $e($student['email']) ?></a></div><?php endforeach; ?></div>
+                    <?php endif; ?>
+                </dialog>
+            <?php endforeach; ?>
+            <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('[data-open-modal]').forEach(button => button.addEventListener('click', () => document.getElementById(button.dataset.openModal)?.showModal()));
+                document.querySelectorAll('[data-close-module-modal]').forEach(button => button.addEventListener('click', () => button.closest('dialog')?.close()));
+                document.querySelectorAll('.professor-students-modal').forEach(modal => modal.addEventListener('click', event => { if (event.target === modal) modal.close(); }));
+            });
+            </script>
         <?php endif; ?>
     <?php else: ?>
         <section class="professor-page-heading"><div><span class="dashboard-eyebrow">MES DONNÉES PÉDAGOGIQUES</span><h2><?= $e($title) ?></h2></div></section>
