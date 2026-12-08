@@ -1644,3 +1644,32 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
     .admin-modal[open], .admin-modal::backdrop { animation-duration: .01ms; }
 }
+
+/* Professor dashboard uses six real-data panels in a balanced 2x3 grid. */
+.content > .professor-charts { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 16px; }
+.content > .professor-charts > .chart-card:nth-child(n) { grid-column: span 1 !important; display: flex; flex-direction: column; min-width: 0; min-height: 332px; }
+.professor-charts .chart-plot-scroll, .professor-charts .donut-chart-layout { flex: 1; align-content: center; }
+.professor-charts .chart-plot-scroll { display: flex; align-items: center; }
+.professor-charts .data-chart { max-height: 245px; }
+.professor-charts .chart-empty { display: flex; flex: 1; align-items: center; justify-content: center; margin: 0; text-align: center; }
+.content .professor-module-card-footer button { padding: 0; border: 0; background: none; color: #1764bd; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.content .professor-module-card-footer button:hover { text-decoration: underline; }
+.professor-students-modal { width: min(780px, calc(100vw - 28px)); }
+.module-students-list { display: grid; padding: 8px 24px 24px; }
+.module-students-row { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(110px, .7fr) minmax(180px, 1.3fr); align-items: center; gap: 12px; min-width: 0; padding: 12px 10px; border-bottom: 1px solid #edf1f5; color: #5b687a; font-size: 11px; }
+.module-students-row strong { color: #243449; font-size: 12px; }
+.module-students-row a { overflow: hidden; color: #1764bd; text-overflow: ellipsis; text-decoration: none; }
+.module-students-row a:hover { text-decoration: underline; }
+.module-students-labels { color: #7a8797; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; }
+.module-students-empty { margin: 0 24px 24px; padding: 18px; border: 1px dashed #cbddea; border-radius: 12px; color: #718096; font-size: 12px; }
+@media (max-width: 760px) {
+    .content > .professor-charts { grid-template-columns: minmax(0, 1fr); }
+    .content > .professor-charts > .chart-card:nth-child(n) { min-height: 300px; }
+}
+@media (max-width: 560px) {
+    .module-students-list { padding: 4px 16px 16px; }
+    .module-students-labels { display: none; }
+    .module-students-row { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 12px 4px; }
+    .module-students-row a { font-size: 10px; }
+    .module-students-empty { margin: 0 16px 16px; }
+}
