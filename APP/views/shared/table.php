@@ -14,6 +14,7 @@ $tableLabels = [
     'coefficient' => 'Coefficient', 'coefficient_module' => 'Coef. module',
     'note_max' => 'Barème', 'evaluation' => 'Évaluation', 'etudiant' => 'Étudiant',
     'valeur' => 'Note', 'date_saisie' => 'Saisie le', 'statut_validation' => 'Statut',
+    'resultat_sur_20' => 'Résultat / 20', 'statut_enseignement' => 'État du module',
     'statut' => 'Statut', 'actif' => 'État',
 ];
 $typeLabels = [
@@ -51,7 +52,7 @@ $typeLabels = [
                                 <?= !empty($record[$column]) ? $e(date($column === 'date_saisie' ? 'd/m/Y H:i' : 'd/m/Y', strtotime($record[$column]))) : '—' ?>
                             <?php elseif (isset($typeLabels[$record[$column] ?? ''])): ?>
                                 <?= $e($typeLabels[$record[$column]]) ?>
-                            <?php elseif (in_array($column, ['coefficient', 'coefficient_module', 'note_max', 'valeur'], true) && $record[$column] !== null && $record[$column] !== ''): ?>
+                            <?php elseif (in_array($column, ['coefficient', 'coefficient_module', 'note_max', 'valeur', 'resultat_sur_20'], true) && $record[$column] !== null && $record[$column] !== ''): ?>
                                 <?= $e(number_format((float) $record[$column], 2, ',', ' ')) ?>
                             <?php else: ?>
                                 <?= $e($record[$column] ?? '—') ?>
@@ -66,7 +67,7 @@ $typeLabels = [
 
 <?php else: ?>
 
-<div class="empty-inline">
+<div class="empty-inline <?= $e($tableClass) ?>-empty">
     Aucune donnée à afficher pour le moment.
 </div>
 
