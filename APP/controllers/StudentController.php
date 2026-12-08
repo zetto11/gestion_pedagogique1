@@ -96,14 +96,9 @@ final class StudentController extends Controller
             $columns = array_keys($records[0] ?? []);
         }
 
-        $overviewModules = $profile
-            ? $model->academicRows(
-                (int) $profile['id_etudiant'],
-                'modules'
-            )
-            : [];
-
-        $overviewColumns = array_keys($overviewModules[0] ?? []);
+        $dashboardData = $profile && $page === 'overview'
+            ? $model->dashboard((int) $profile['id_etudiant'])
+            : ['kpis' => [], 'charts' => [], 'upcomingEvaluations' => [], 'recentGrades' => []];
 
         $announcements = [];
         if ($page === 'announcements') {
@@ -122,13 +117,9 @@ final class StudentController extends Controller
             'roleTitle' => 'Espace étudiant',
             'userName' => $_SESSION['user_name'] ?? '',
             'profile' => $profile,
-            'stats' => $profile
-                ? $model->stats((int) $profile['id_etudiant'])
-                : [],
+            'dashboardData' => $dashboardData,
             'records' => $records,
             'columns' => $columns,
-            'overviewModules' => $overviewModules,
-            'overviewColumns' => $overviewColumns,
             'message' => $message,
             'error' => $error,
             'announcements' => $announcements
