@@ -149,6 +149,7 @@ final class ProfessorController extends Controller
 
         $records = [];
         $columns = [];
+        $moduleStudents = [];
         $studentSearch = trim(substr((string) ($_GET['q'] ?? ''), 0, 100));
         $studentTeaching = $this->getPositiveInt('id_enseignement');
         $teachingIds = array_map('intval', array_column($assignedModules, 'id_enseignement'));
@@ -179,6 +180,13 @@ final class ProfessorController extends Controller
                     }
                 }
                 $records = array_values($records);
+                foreach ($records as $module) {
+                    $moduleStudents[(int) $module['id_enseignement']] = $model->students(
+                        $professorId,
+                        '',
+                        (int) $module['id_enseignement']
+                    );
+                }
                 $columns = ['code_module', 'nom_module', 'nom_filiere', 'annee', 'semestre', 'coefficient_module', 'statut'];
             } elseif ($page === 'students') {
                 $records = $model->students($professorId, $studentSearch, $studentTeaching);
@@ -236,6 +244,7 @@ final class ProfessorController extends Controller
             'moduleFilters' => $moduleFilters,
             'moduleFilterOptions' => $moduleFilterOptions,
             'assignedModules' => $assignedModules,
+            'moduleStudents' => $moduleStudents,
             'records' => $records,
             'columns' => $columns,
             'message' => $message,
