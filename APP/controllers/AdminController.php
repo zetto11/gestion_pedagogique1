@@ -48,6 +48,9 @@ final class AdminController extends Controller
         $message = $_SESSION['flash_message'] ?? '';
         unset($_SESSION['flash_message']);
         $error = '';
+        $studentFormData = [];
+        $teacherFormData = [];
+        $announcementFormData = [];
 
         $editStudent = null;
         $editTeacher = null;
@@ -115,10 +118,12 @@ final class AdminController extends Controller
                 header('Location: index.php?route=admin&page=announcements');
                 exit;
             } catch (PDOException $exception) {
+                $announcementFormData = array_intersect_key($_POST, array_flip(['titre', 'contenu', 'destinataires', 'date_expiration', 'statut']));
                 $error = str_contains($exception->getMessage(), 'Annonce') || str_contains($exception->getMessage(), 'annonce')
                     ? 'La table Annonce n’est pas installée. Exécutez SQL/migrations/001_create_annonce.sql dans phpMyAdmin.'
                     : 'Erreur lors de l’enregistrement de l’annonce.';
             } catch (\Throwable $exception) {
+                $announcementFormData = array_intersect_key($_POST, array_flip(['titre', 'contenu', 'destinataires', 'date_expiration', 'statut']));
                 $error = $exception->getMessage();
             }
         }
@@ -133,11 +138,13 @@ final class AdminController extends Controller
                 $message = 'Étudiant ajouté avec succès.';
 
             } catch (PDOException $e) {
+                $studentFormData = array_intersect_key($_POST, array_flip(['nom_utilisateur', 'email', 'CNE', 'nom', 'prenom', 'date_naissance', 'telephone', 'adresse']));
                 $error = $e->getCode() === '23000'
                     ? 'Cet email, nom d’utilisateur ou CNE existe déjà.'
                     : 'Erreur lors de l’ajout de l’étudiant.';
 
             } catch (\Throwable $e) {
+                $studentFormData = array_intersect_key($_POST, array_flip(['nom_utilisateur', 'email', 'CNE', 'nom', 'prenom', 'date_naissance', 'telephone', 'adresse']));
                 $error = 'Erreur lors de l’ajout de l’étudiant.';
             }
         }
@@ -153,11 +160,13 @@ if (
         $message = 'Enseignant ajouté avec succès.';
 
     } catch (PDOException $e) {
+        $teacherFormData = array_intersect_key($_POST, array_flip(['nom_utilisateur', 'email', 'matricule', 'nom', 'prenom', 'telephone', 'specialite']));
         $error = $e->getCode() === '23000'
             ? 'Cet email, nom d’utilisateur ou matricule existe déjà.'
             : 'Erreur lors de l’ajout de l’enseignant.';
 
     } catch (\Throwable $e) {
+        $teacherFormData = array_intersect_key($_POST, array_flip(['nom_utilisateur', 'email', 'matricule', 'nom', 'prenom', 'telephone', 'specialite']));
         $error = 'Erreur lors de l’ajout de l’enseignant.';
     }
 }
@@ -282,7 +291,10 @@ if ($page === 'profile') {
             'error'       => $error,
             'profile'     => $adminProfile,
             'editStudent' => $editStudent,
-            'editTeacher' => $editTeacher
+            'editTeacher' => $editTeacher,
+            'studentFormData' => $studentFormData,
+            'teacherFormData' => $teacherFormData,
+            'announcementFormData' => $announcementFormData
         ];
 
         if ($page === 'announcements') {
